@@ -160,7 +160,7 @@ class InspectorScenarioTest(BaremetalScenarioTest):
         if not test_utils.call_until_true(
                 check_node,
                 duration=CONF.baremetal_introspection.discovery_timeout,
-                sleep_for=20):
+                sleep_for=30):
             msg = ("Timed out waiting for node %s " % node_name)
             raise lib_exc.TimeoutException(msg)
 

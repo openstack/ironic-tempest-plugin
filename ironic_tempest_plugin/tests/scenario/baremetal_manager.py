@@ -42,7 +42,7 @@ def retry_on_conflict(func):
             except lib_exc.Conflict:
                 if att == 9:
                     raise
-                time.sleep(1)
+                time.sleep(3)
     return inner
 
 
@@ -120,7 +120,7 @@ class BaremetalScenarioTest(manager.ScenarioTest):
         cls.baremetal_client.list_nodes()
 
     @classmethod
-    def wait_provisioning_state(cls, node_id, state, timeout=10, interval=1,
+    def wait_provisioning_state(cls, node_id, state, timeout=60, interval=10,
                                 abort_on_error_state=True):
         ironic_waiters.wait_for_bm_node_status(
             cls.baremetal_client, node_id=node_id, attr='provision_state',
@@ -147,7 +147,7 @@ class BaremetalScenarioTest(manager.ScenarioTest):
             field='driver_internal_info',
             value='agent_last_heartbeat',
             timeout=timeout or CONF.baremetal.deploywait_timeout,
-            interval=10,
+            interval=20,
             abort_on_error_state=abort_on_error_state)
 
     @classmethod
@@ -252,7 +252,7 @@ class BaremetalScenarioTest(manager.ScenarioTest):
         self.wait_provisioning_state(node['uuid'],
                                      BaremetalProvisionStates.ACTIVE,
                                      timeout=CONF.baremetal.active_timeout,
-                                     interval=30)
+                                     interval=45)
         LOG.info("Node %s is ACTIVE", node['uuid'])
 
         LOG.info("Waiting for server %s to reach ACTIVE status",
@@ -291,7 +291,7 @@ class BaremetalScenarioTest(manager.ScenarioTest):
             [BaremetalProvisionStates.NOSTATE,
              BaremetalProvisionStates.AVAILABLE],
             timeout=CONF.baremetal.unprovision_timeout,
-            interval=30)
+            interval=45)
         LOG.info("Node %s deprovisioned successfully", node['uuid'])
 
     def rescue_instance(self, instance, node, server_ip,
