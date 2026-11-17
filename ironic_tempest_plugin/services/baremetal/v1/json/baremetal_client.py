@@ -352,6 +352,7 @@ class BaremetalClient(base.BaremetalClient):
             member.
         :param physical_network: The physical network to which the port is
             attached.
+        :param pxe_enabled: Whether the port supports PXE booting.
         :return: A tuple with the server response and the created port.
 
         """
@@ -360,7 +361,8 @@ class BaremetalClient(base.BaremetalClient):
         if node_id is not None:
             port['node_uuid'] = node_id
 
-        for key in ('uuid', 'address', 'physical_network', 'portgroup_uuid'):
+        for key in ('uuid', 'address', 'physical_network', 'portgroup_uuid',
+                    'pxe_enabled'):
             if kwargs.get(key) is not None:
                 port[key] = kwargs[key]
 
@@ -870,13 +872,22 @@ class BaremetalClient(base.BaremetalClient):
                                   extra_headers=extra_headers)
 
     @base.handle_errors
-    def vif_attach(self, node_uuid, vif_id):
+    def vif_attach(self, node_uuid, vif_id, port_uuid=None,
+                   portgroup_uuid=None):
         """Attach a VIF to a node
 
         :param node_uuid: Unique identifier of the node in UUID format.
         :param vif_id: An ID representing the VIF
+        :param port_uuid: UUID of the port to attach the VIF to. Requires
+            API version 1.67.
+        :param portgroup_uuid: UUID of the port group to attach the VIF to.
+            Requires API version 1.67.
         """
         vif = {'id': vif_id}
+        if port_uuid is not None:
+            vif['port_uuid'] = port_uuid
+        if portgroup_uuid is not None:
+            vif['portgroup_uuid'] = portgroup_uuid
         resp = self._create_request_no_response_body(
             'nodes/%s/vifs' % node_uuid, vif)
 
