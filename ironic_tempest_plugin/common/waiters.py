@@ -221,7 +221,7 @@ def wait_node_value_in_field(client, node_id, field, value,
                                       interval):
         msg = ('Timed out waiting to get Ironic node by node_id '
                '%(node_id)s within the required time (%(timeout)s s). '
-               'Field value %(value) did not appear in field %(field)s.'
+               'Field value %(value)s did not appear in field %(field)s.'
                % {'node_id': node_id, 'timeout': timeout,
                   'field': field, 'value': value})
         raise lib_exc.TimeoutException(msg)
