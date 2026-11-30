@@ -219,12 +219,14 @@ BaremetalGroup = [
                 help="List of Ironic enabled inspect interfaces."),
     cfg.StrOpt('default_rescue_interface',
                help="Ironic default rescue interface."),
-    cfg.StrOpt('firmware_image_url',
+    cfg.URIOpt('firmware_image_url',
+               schemes=['http', 'https', 'swift', 'file'],
                help="Image URL of firmware image file supported by "
                     "update_firmware clean step."),
     cfg.StrOpt('firmware_image_checksum',
                help="SHA1 checksum of firmware image file."),
-    cfg.StrOpt('firmware_rollback_image_url',
+    cfg.URIOpt('firmware_rollback_image_url',
+               schemes=['http', 'https', 'swift', 'file'],
                help="Image URL of firmware update cleaning step's "
                     "rollback image. Optional. If not provided, "
                     "rollback is skipped."),
