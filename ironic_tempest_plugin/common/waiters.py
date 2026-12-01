@@ -149,7 +149,7 @@ def wait_node_instance_association(client, instance_uuid, timeout=None,
         raise lib_exc.TimeoutException(msg)
 
 
-def wait_for_allocation(client, allocation_ident, timeout=15, interval=1,
+def wait_for_allocation(client, allocation_ident, timeout=15, interval=2,
                         expect_error=False):
     """Wait for the allocation to become active.
 
@@ -158,7 +158,7 @@ def wait_for_allocation(client, allocation_ident, timeout=15, interval=1,
     :param timeout: the timeout after which the allocation is considered as
         failed. Defaults to 15 seconds.
     :param interval: an interval between show_allocation calls.
-        Defaults to 1 second.
+        Defaults to 2 second.
     :param expect_error: if True, return successfully even in case of an error.
     """
     result = [None]  # a mutable object to modify in the closure
