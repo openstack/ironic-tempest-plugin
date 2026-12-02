@@ -296,7 +296,8 @@ class BaseBaremetalTest(api_version_utils.BaseMicroversionTest,
     @classmethod
     @creates('port')
     def create_port(cls, node_id, address, extra=None, uuid=None,
-                    portgroup_uuid=None, physical_network=None):
+                    portgroup_uuid=None, physical_network=None,
+                    pxe_enabled=None):
         """Wrapper utility for creating test ports.
 
         :param node_id: The unique identifier of the node.
@@ -308,6 +309,8 @@ class BaseBaremetalTest(api_version_utils.BaseMicroversionTest,
             member.
         :param physical_network: The physical network to which the port is
             attached.
+        :param pxe_enabled: Whether the port supports PXE booting. If None,
+            omit the field and use the server default.
         :return: A tuple with the server response and the created port.
 
         """
@@ -315,7 +318,8 @@ class BaseBaremetalTest(api_version_utils.BaseMicroversionTest,
         resp, body = cls.client.create_port(address=address, node_id=node_id,
                                             extra=extra, uuid=uuid,
                                             portgroup_uuid=portgroup_uuid,
-                                            physical_network=physical_network)
+                                            physical_network=physical_network,
+                                            pxe_enabled=pxe_enabled)
 
         return resp, body
 

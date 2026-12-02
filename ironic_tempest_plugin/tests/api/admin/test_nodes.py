@@ -411,18 +411,19 @@ class TestNodesResourceClassOldApi(base.BaseBaremetalTest):
             self.client.list_nodes_detail, resource_class=resource_class)
 
 
-class TestNodesVif(base.BaseBaremetalTest):
+class BaseNodesVifTest(base.BaseBaremetalTest):
+    """Base class for tests attaching VIFs to a node."""
 
     min_microversion = '1.28'
 
     @classmethod
     def skip_checks(cls):
-        super(TestNodesVif, cls).skip_checks()
+        super().skip_checks()
         if not CONF.service_available.neutron:
             raise cls.skipException('Neutron is not enabled.')
 
     def setUp(self):
-        super(TestNodesVif, self).setUp()
+        super().setUp()
 
         if CONF.network.shared_physical_network:
             if not CONF.compute.fixed_network_name:
@@ -444,10 +445,21 @@ class TestNodesVif(base.BaseBaremetalTest):
         _, self.node = self.create_node(self.chassis['uuid'],
                                         network_interface='flat')
 
-        self.nport_id = self.os_admin.ports_client.create_port(
-            network_id=self.net['id'])['port']['id']
-        self.addCleanup(self.os_admin.ports_client.delete_port,
-                        self.nport_id)
+        self.nport_id = self.create_vif()
+
+    def create_vif(self, network_id=None):
+        """Create a neutron port to attach to the node as a VIF.
+
+        :param network_id: The network to create the port on. Defaults to
+            the network set up for the test.
+        """
+        vif_id = self.os_admin.ports_client.create_port(
+            network_id=network_id or self.net['id'])['port']['id']
+        self.addCleanup(self.os_admin.ports_client.delete_port, vif_id)
+        return vif_id
+
+
+class TestNodesVif(BaseNodesVifTest):
 
     @decorators.idempotent_id('a3d319d0-cacb-4e55-a3dc-3fa8b74880f1')
     def test_vif_on_port(self):
@@ -702,6 +714,313 @@ class TestNodesVif(base.BaseBaremetalTest):
         self.assertRaises(lib_exc.NotFound,
                           self.client.vif_detach,
                           '', self.nport_id)
+
+
+class TestNodesVifSelection(BaseNodesVifTest):
+    """Tests of which port or port group a VIF is attached to.
+
+    A node usually has more than one port or port group a VIF could be
+    attached to. These tests cover how ironic chooses between them.
+    """
+
+    # NOTE: 1.67 allows the port or port group to be named in the request.
+    min_microversion = '1.67'
+
+    def _create_port(self, **kwargs):
+        _, port = self.create_port(self.node['uuid'],
+                                   data_utils.rand_mac_address(), **kwargs)
+        return port
+
+    def _create_portgroup(self):
+        _, portgroup = self.create_portgroup(
+            self.node['uuid'], address=data_utils.rand_mac_address())
+        return portgroup
+
+    def _detach(self, vif_id):
+        try:
+            self.client.vif_detach(self.node['uuid'], vif_id)
+        except (lib_exc.BadRequest, lib_exc.NotFound):
+            # Already detached, or never attached.
+            pass
+
+    def _attach(self, vif_id, **kwargs):
+        self.client.vif_attach(self.node['uuid'], vif_id, **kwargs)
+        self.addCleanup(self._detach, vif_id)
+
+    def _network_with_physnet(self):
+        """Find or create a network which is on a physical network.
+
+        :returns: A tuple of the network and the name of its physical
+            network.
+        """
+        physnet = self.net.get('provider:physical_network')
+        if physnet:
+            return self.net, physnet
+
+        # The network of the test is not on a physical network, as is the
+        # case for tunnelled project networks. Use existing networks only
+        # to discover physnets, then create an isolated VLAN network.
+        networks_client = self.os_admin.networks_client
+        physnets = sorted(set(
+            net['provider:physical_network']
+            for net in networks_client.list_networks()['networks']
+            if net.get('provider:physical_network')))
+        if not physnets:
+            raise self.skipException(
+                'No physical network is available for a test network.')
+
+        failures = []
+        for physnet in physnets:
+            try:
+                net = networks_client.create_network(
+                    name=data_utils.rand_name('vif-physnet'),
+                    **{'provider:network_type': 'vlan',
+                       'provider:physical_network': physnet})['network']
+            except (lib_exc.BadRequest, lib_exc.Conflict,
+                    lib_exc.ServiceUnavailable) as exc:
+                # This physnet may lack a configured or available VLAN
+                # range. Try the others, but report failure if none work.
+                failures.append('%s: %s' % (physnet, exc))
+                continue
+            self.addCleanup(networks_client.delete_network, net['id'])
+            return net, physnet
+
+        self.fail('Could not create a VLAN test network on any physical '
+                  'network. Attempts: %s' % '; '.join(failures))
+
+    def _port_vif(self, port):
+        _, port = self.client.show_port(port['uuid'])
+        return port['internal_info'].get('tenant_vif_port_id')
+
+    def _portgroup_vif(self, portgroup):
+        _, portgroup = self.client.show_portgroup(portgroup['uuid'])
+        return portgroup['internal_info'].get('tenant_vif_port_id')
+
+    @decorators.idempotent_id('090c9730-7910-4035-b4cb-9a46de4e3390')
+    def test_vif_attach_oldest_port(self):
+        """Test that the port created first is used for equal ports.
+
+        Test steps:
+        1) Create chassis and node in setUp.
+        2) Create two ports for the node.
+        3) Attach VIF to the node.
+        4) Check that VIF was attached to the first port.
+        """
+        port1 = self._create_port()
+        port2 = self._create_port()
+        self._attach(self.nport_id)
+        self.assertEqual(self.nport_id, self._port_vif(port1))
+        self.assertIsNone(self._port_vif(port2))
+
+    @decorators.idempotent_id('9b65d313-1a61-48d6-89f4-eba68045bbc1')
+    def test_vif_attach_prefers_pxe_enabled_port(self):
+        """Test that a port with PXE enabled is preferred.
+
+        Test steps:
+        1) Create chassis and node in setUp.
+        2) Create a port for the node and disable PXE on it.
+        3) Create a second port for the node, with PXE enabled.
+        4) Attach VIF to the node.
+        5) Check that VIF was attached to the second port.
+        """
+        port1 = self._create_port(pxe_enabled=False)
+        port2 = self._create_port()
+        self._attach(self.nport_id)
+        self.assertIsNone(self._port_vif(port1))
+        self.assertEqual(self.nport_id, self._port_vif(port2))
+
+    @decorators.idempotent_id('c4fdb461-5f84-457a-8cc9-c7e30c93d5d0')
+    def test_vif_attach_prefers_port_on_physical_network(self):
+        """Test that a port on the VIF's physical network is preferred.
+
+        Test steps:
+        1) Create chassis and node in setUp.
+        2) Create a port for the node without a physical network.
+        3) Create a second port for the node, on the physical network of
+           the VIF's network.
+        4) Attach VIF to the node.
+        5) Check that VIF was attached to the second port.
+        """
+        net, physnet = self._network_with_physnet()
+        vif = self.create_vif(network_id=net['id'])
+        port1 = self._create_port()
+        port2 = self._create_port(physical_network=physnet)
+        self._attach(vif)
+        self.assertIsNone(self._port_vif(port1))
+        self.assertEqual(vif, self._port_vif(port2))
+
+    @decorators.idempotent_id('cb7a36aa-3e47-462a-aec0-1c3ed8d2bf2c')
+    def test_vif_attach_prefers_portgroup(self):
+        """Test that a port group is preferred to a port.
+
+        Test steps:
+        1) Create chassis and node in setUp.
+        2) Create a port for the node.
+        3) Create a port group for the node, with a second port in it.
+        4) Attach VIF to the node.
+        5) Check that VIF was attached to the port group and to neither
+           of the ports.
+        """
+        port1 = self._create_port()
+        portgroup = self._create_portgroup()
+        port2 = self._create_port(portgroup_uuid=portgroup['uuid'])
+        self._attach(self.nport_id)
+        self.assertEqual(self.nport_id, self._portgroup_vif(portgroup))
+        self.assertIsNone(self._port_vif(port1))
+        self.assertIsNone(self._port_vif(port2))
+
+    @decorators.idempotent_id('2e077b20-f8d3-4d3a-8f2f-082bef430ffa')
+    def test_vif_attach_physnet_preferred_over_portgroup(self):
+        """A matching physical network takes precedence over a port group."""
+        net, physnet = self._network_with_physnet()
+        vif = self.create_vif(network_id=net['id'])
+        portgroup = self._create_portgroup()
+        # An unset physnet keeps the group eligible as a fallback, while
+        # the standalone port has an explicit match.
+        member = self._create_port(portgroup_uuid=portgroup['uuid'])
+        port = self._create_port(physical_network=physnet)
+
+        self._attach(vif)
+
+        self.assertEqual(vif, self._port_vif(port))
+        self.assertIsNone(self._portgroup_vif(portgroup))
+        self.assertIsNone(self._port_vif(member))
+
+    @decorators.idempotent_id('a291e1ca-36ec-4717-b4ef-b58a88439452')
+    def test_vif_attach_matching_physnet_prefers_portgroup(self):
+        """A port group wins when both candidates match the physnet."""
+        net, physnet = self._network_with_physnet()
+        vif = self.create_vif(network_id=net['id'])
+        portgroup = self._create_portgroup()
+        # Keep creation order identical to the physnet-over-portgroup test;
+        # only the member's physnet changes, making the group a match too.
+        member = self._create_port(portgroup_uuid=portgroup['uuid'],
+                                   physical_network=physnet)
+        port = self._create_port(physical_network=physnet)
+
+        self._attach(vif)
+
+        self.assertEqual(vif, self._portgroup_vif(portgroup))
+        self.assertIsNone(self._port_vif(port))
+        self.assertIsNone(self._port_vif(member))
+
+    @decorators.idempotent_id('d7bcb7aa-e3d8-4869-bd90-5f36ea962099')
+    def test_vif_attach_physnet_preferred_over_pxe(self):
+        """A matching physical network takes precedence over PXE support."""
+        net, physnet = self._network_with_physnet()
+        vif = self.create_vif(network_id=net['id'])
+        pxe_port = self._create_port()
+        physnet_port = self._create_port(physical_network=physnet,
+                                         pxe_enabled=False)
+
+        self._attach(vif)
+
+        self.assertEqual(vif, self._port_vif(physnet_port))
+        self.assertIsNone(self._port_vif(pxe_port))
+
+    @decorators.idempotent_id('b7107693-9275-4025-9a5b-55286eff0ef8')
+    def test_vif_attach_multiple_vifs(self):
+        """Test that each VIF is attached to a different port.
+
+        Test steps:
+        1) Create chassis and node in setUp.
+        2) Create two ports for the node.
+        3) Attach two VIFs to the node.
+        4) Check that each port has one of the VIFs, in order.
+        5) Check that a third VIF cannot be attached.
+        """
+        port1 = self._create_port()
+        port2 = self._create_port()
+        vif2 = self.create_vif()
+        vif3 = self.create_vif()
+        self._attach(self.nport_id)
+        self._attach(vif2)
+        self.assertEqual(self.nport_id, self._port_vif(port1))
+        self.assertEqual(vif2, self._port_vif(port2))
+        _, body = self.client.vif_list(self.node['uuid'])
+        self.assertCountEqual([{'id': self.nport_id}, {'id': vif2}],
+                              body['vifs'])
+        self.assertRaises(lib_exc.BadRequest, self.client.vif_attach,
+                          self.node['uuid'], vif3)
+
+    @decorators.attr(type='negative')
+    @decorators.idempotent_id('e500318b-6dc0-4d37-a777-47af5a569d33')
+    def test_vif_attach_ports_of_attached_portgroup_not_free(self):
+        """Negative test: the ports of an attached port group are in use.
+
+        Test steps:
+        1) Create chassis and node in setUp.
+        2) Create a port group for the node, with two ports in it.
+        3) Attach VIF to the node.
+        4) Check that VIF was attached to the port group.
+        5) Check that a second VIF cannot be attached, and that it was
+           not attached to either port of the port group.
+        """
+        portgroup = self._create_portgroup()
+        port1 = self._create_port(portgroup_uuid=portgroup['uuid'])
+        port2 = self._create_port(portgroup_uuid=portgroup['uuid'])
+        vif2 = self.create_vif()
+        self._attach(self.nport_id)
+        self.assertEqual(self.nport_id, self._portgroup_vif(portgroup))
+        self.assertRaises(lib_exc.BadRequest, self.client.vif_attach,
+                          self.node['uuid'], vif2)
+        self.assertIsNone(self._port_vif(port1))
+        self.assertIsNone(self._port_vif(port2))
+
+    @decorators.idempotent_id('944a49cb-9f98-4313-8d97-1142614c1f0b')
+    def test_vif_attach_port_uuid(self):
+        """Test attaching a VIF to the port named in the request.
+
+        Test steps:
+        1) Create chassis and node in setUp.
+        2) Create two ports for the node.
+        3) Attach VIF to the node, naming the second port.
+        4) Check that VIF was attached to the second port.
+        """
+        port1 = self._create_port()
+        port2 = self._create_port()
+        self._attach(self.nport_id, port_uuid=port2['uuid'])
+        self.assertIsNone(self._port_vif(port1))
+        self.assertEqual(self.nport_id, self._port_vif(port2))
+
+    @decorators.idempotent_id('95d15f9e-e5af-43f3-8c45-45acf0733af8')
+    def test_vif_attach_portgroup_uuid(self):
+        """Test attaching a VIF to the port group named in the request.
+
+        Test steps:
+        1) Create chassis and node in setUp.
+        2) Create two port groups for the node, each with a port in it.
+        3) Attach VIF to the node, naming the second port group.
+        4) Check that VIF was attached to the second port group.
+        """
+        portgroup1 = self._create_portgroup()
+        self._create_port(portgroup_uuid=portgroup1['uuid'])
+        portgroup2 = self._create_portgroup()
+        self._create_port(portgroup_uuid=portgroup2['uuid'])
+        self._attach(self.nport_id, portgroup_uuid=portgroup2['uuid'])
+        self.assertIsNone(self._portgroup_vif(portgroup1))
+        self.assertEqual(self.nport_id, self._portgroup_vif(portgroup2))
+
+    @decorators.attr(type='negative')
+    @decorators.idempotent_id('806da580-945a-446d-80fb-0f8102b5c5c0')
+    def test_vif_attach_port_uuid_not_free(self):
+        """Negative test: the port named in the request is in use.
+
+        Test steps:
+        1) Create chassis and node in setUp.
+        2) Create two ports for the node.
+        3) Attach VIF to the node, which uses the first port.
+        4) Check that a second VIF naming the first port cannot be
+           attached, and that it was not attached to the second port.
+        """
+        port1 = self._create_port()
+        port2 = self._create_port()
+        vif2 = self.create_vif()
+        self._attach(self.nport_id)
+        self.assertEqual(self.nport_id, self._port_vif(port1))
+        self.assertRaises(lib_exc.BadRequest, self.client.vif_attach,
+                          self.node['uuid'], vif2, port_uuid=port1['uuid'])
+        self.assertIsNone(self._port_vif(port2))
 
 
 class TestHardwareInterfaces(base.BaseBaremetalTest):
