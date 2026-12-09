@@ -220,7 +220,7 @@ class TestRunbooksOldAPI(base.BaseBaremetalTest):
     """Negative tests for runbooks using an old API version."""
 
     @decorators.attr(type=['negative'])
-    @decorators.idempotent_id('e9481a0d-23e0-4757-bc11-c3c9ab9d3839')
+    @decorators.idempotent_id('8a544435-5565-4b59-be11-38c849930f75')
     def test_create_runbook_old_api(self):
         # With runbooks support, ironic returns 404. Without, 405.
         self.assertRaises((lib_exc.NotFound, lib_exc.UnexpectedResponseCode),
@@ -228,7 +228,7 @@ class TestRunbooksOldAPI(base.BaseBaremetalTest):
                           name=_get_random_trait(), steps=EXAMPLE_STEPS)
 
     @decorators.attr(type=['negative'])
-    @decorators.idempotent_id('0d3af2aa-ba53-4c8a-92d4-91f9b4179fe7')
+    @decorators.idempotent_id('b3b833c1-9668-4295-8a6b-bc7a96e932ac')
     def test_update_runbook_old_api(self):
         patch = [{'path': '/name', 'op': 'replace',
                   'value': _get_random_trait()}]
@@ -239,7 +239,7 @@ class TestRunbooksOldAPI(base.BaseBaremetalTest):
                           _get_random_trait(), patch)
 
     @decorators.attr(type=['negative'])
-    @decorators.idempotent_id('1646b1e5-ab81-45a8-9ea0-30444a4dcaa2')
+    @decorators.idempotent_id('6ef7ca2e-543d-4e9a-b2e2-3e3ca3627b05')
     def test_delete_runbook_old_api(self):
         # With runbooks support, ironic returns 404. Without, 405.
         self.assertRaises((lib_exc.NotFound, lib_exc.UnexpectedResponseCode),
@@ -247,7 +247,7 @@ class TestRunbooksOldAPI(base.BaseBaremetalTest):
                           _get_random_trait())
 
     @decorators.attr(type=['negative'])
-    @decorators.idempotent_id('819480ac-f36a-4402-b1d5-504d7cf55b1f')
+    @decorators.idempotent_id('922e5bea-5c6a-4b45-94b5-222f21b0f0b2')
     def test_list_runbooks_old_api(self):
         self.assertRaises(lib_exc.NotFound,
                           self.client.list_runbooks)
@@ -267,7 +267,7 @@ class TestRunbooksNegative(base.BaseBaremetalTest):
         self.steps = EXAMPLE_STEPS
 
     @decorators.attr(type=['negative'])
-    @decorators.idempotent_id('a4085c08-e718-4c2f-a796-0e115b659243')
+    @decorators.idempotent_id('4ac81549-6cbf-4d7b-908b-fbf6b765e3e0')
     def test_create_runbook_invalid_name(self):
         name = 'invalid-name'
         self.assertRaises(lib_exc.BadRequest,
@@ -275,7 +275,7 @@ class TestRunbooksNegative(base.BaseBaremetalTest):
                           steps=self.steps)
 
     @decorators.attr(type=['negative'])
-    @decorators.idempotent_id('6390acc4-9490-4b23-8b4c-41888a78c9b7')
+    @decorators.idempotent_id('52b4a6c6-d44b-41d4-9e21-4845dbf0e5e7')
     def test_create_runbook_duplicated_name(self):
         name = _get_random_trait()
         self.create_runbook(name=name, steps=self.steps)
@@ -283,26 +283,26 @@ class TestRunbooksNegative(base.BaseBaremetalTest):
                           name=name, steps=self.steps)
 
     @decorators.attr(type=['negative'])
-    @decorators.idempotent_id('ed3f0cec-13e8-4175-9fdb-d129e7b7fe10')
+    @decorators.idempotent_id('14fe5819-e6eb-4d5c-b31a-098a90970347')
     def test_create_runbook_no_mandatory_field_name(self):
         self.assertRaises(lib_exc.BadRequest, self.create_runbook,
                           name=None, steps=self.steps)
 
     @decorators.attr(type=['negative'])
-    @decorators.idempotent_id('af5dd0df-d903-463f-9535-9e4e9d6fd576')
+    @decorators.idempotent_id('0f03afad-08e1-494c-9a1a-4634964bafb8')
     def test_create_runbook_no_mandatory_field_steps(self):
         self.assertRaises(lib_exc.BadRequest, self.create_runbook,
                           name=_get_random_trait())
 
     @decorators.attr(type=['negative'])
-    @decorators.idempotent_id('cbd33bc5-7602-40b7-943e-3e92217567a3')
+    @decorators.idempotent_id('56ea4b90-8be3-4d6a-95dc-0f6bf96ef9e1')
     def test_create_runbook_malformed_steps(self):
         steps = {'key': 'value'}
         self.assertRaises(lib_exc.BadRequest, self.create_runbook,
                           name=_get_random_trait(), steps=steps)
 
     @decorators.attr(type=['negative'])
-    @decorators.idempotent_id('2a562fca-f377-4a6e-b332-37ee82d3a983')
+    @decorators.idempotent_id('f7b5922f-2c96-479c-a66a-f9a346a9ac02')
     def test_create_runbook_malformed_runbook_uuid(self):
         uuid = 'malformed:uuid'
         self.assertRaises(lib_exc.BadRequest, self.create_runbook,
@@ -310,13 +310,13 @@ class TestRunbooksNegative(base.BaseBaremetalTest):
                           uuid=uuid)
 
     @decorators.attr(type=['negative'])
-    @decorators.idempotent_id('2c006994-88ca-43b7-b605-897d479229d9')
+    @decorators.idempotent_id('25b922fc-4162-44dd-a7a5-0628e2bff1df')
     def test_show_runbook_nonexistent(self):
         self.assertRaises(lib_exc.NotFound, self.client.show_runbook,
                           data_utils.rand_uuid())
 
     @decorators.attr(type=['negative'])
-    @decorators.idempotent_id('5a815f37-f015-4d68-9b22-099504f74805')
+    @decorators.idempotent_id('42644749-846c-425b-b478-395062cd3121')
     def test_update_runbook_remove_mandatory_field_steps(self):
         name = _get_random_trait()
         _, runbook = self.create_runbook(name=name, steps=self.steps)
@@ -332,7 +332,7 @@ class TestRunbooksNegative(base.BaseBaremetalTest):
                           [{'path': '/steps', 'op': 'remove'}])
 
     @decorators.attr(type=['negative'])
-    @decorators.idempotent_id('ee852ebb-a601-4593-9d59-063fcbc8f964')
+    @decorators.idempotent_id('3212c759-b411-4d18-a85b-6842634c4e84')
     def test_update_runbook_remove_mandatory_field_name(self):
         name = _get_random_trait()
         _, runbook = self.create_runbook(name=name, steps=self.steps)
@@ -342,7 +342,7 @@ class TestRunbooksNegative(base.BaseBaremetalTest):
                           [{'path': '/name', 'op': 'remove'}])
 
     @decorators.attr(type=['negative'])
-    @decorators.idempotent_id('e59bf38d-272f-4490-b21e-9db217f11378')
+    @decorators.idempotent_id('30012f6f-59cc-4737-bd24-f0292065842b')
     def test_update_runbook_replace_empty_name(self):
         name = _get_random_trait()
         _, runbook = self.create_runbook(name=name, steps=self.steps)

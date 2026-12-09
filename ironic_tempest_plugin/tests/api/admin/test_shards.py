@@ -83,7 +83,7 @@ class TestNodeShardQueries(base.BaseBaremetalTest):
         for node_id in good_node_ids:
             self.assertIn(node_id, fetched_node_ids)
 
-    @decorators.idempotent_id('6f1e241d-4386-4730-b9ff-28c6a3dcad31')
+    @decorators.idempotent_id('89bbd61b-2b23-4789-9c26-ef623a4798b5')
     def test_only_show_requested_shard(self):
         """Validate filtering nodes by shard."""
         shard = "oneshardtest"
@@ -94,7 +94,7 @@ class TestNodeShardQueries(base.BaseBaremetalTest):
 
         self.assertCountEqual(good_node_ids, fetched_node_ids)
 
-    @decorators.idempotent_id('6f1e241d-4386-4730-b9ff-28c6a3dcad31')
+    @decorators.idempotent_id('38988f8b-ff43-48f5-9b7a-9710b6c76baa')
     def test_only_show_multiple_requested_shards(self):
         """Validate filtering nodes by multiple shards."""
         shard = "multishardtest"
@@ -120,7 +120,7 @@ class TestNodeShardQueries(base.BaseBaremetalTest):
         # NOTE(JayF): All other nodes under test are sharded
         self.assertNotIn(self.none_node_id, fetched_node_ids)
 
-    @decorators.idempotent_id('f7a2eeb7-d16e-480c-b698-3448491c73a1')
+    @decorators.idempotent_id('bfddcbcd-3dc4-4a41-bef6-b53b2dfdeac8')
     def test_show_unsharded_nodes(self):
         _, fetched_nodes = self.client.list_nodes(sharded=False)
         fetched_node_ids = [node['uuid'] for node in fetched_nodes['nodes']]

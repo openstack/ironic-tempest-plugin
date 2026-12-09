@@ -92,7 +92,7 @@ class BaremetalDriverDirectWholedisk(bsm.BaremetalStandaloneScenarioTest):
             skip_msg = ("Test covered when using redfish")
             raise cls.skipException(skip_msg)
 
-    @decorators.idempotent_id('c2db24e7-07dc-4a20-8f93-d4efae2bfd4e')
+    @decorators.idempotent_id('8ed1e3c8-367c-4c2c-b41e-942a70a82ee6')
     @utils.services('image', 'network')
     def test_ip_access_to_server(self):
         self.boot_and_verify_node()
@@ -318,7 +318,7 @@ class BaremetalIloIPxeWholediskHttpLink(
     image_checksum = CONF.baremetal.whole_disk_image_checksum
     wholedisk_image = True
 
-    @decorators.idempotent_id('d926c683-1a32-edbc-07dc-95cd74eefecb')
+    @decorators.idempotent_id('d94ec4c7-6ee5-4c97-89b1-58bdfc02b8dc')
     @utils.services('network')
     def test_ip_access_to_server(self):
         self.boot_and_verify_node()
@@ -335,7 +335,7 @@ class BaremetalIlo5UefiHTTPSWholediskHttpsLink(
     image_checksum = CONF.baremetal.whole_disk_image_checksum
     wholedisk_image = True
 
-    @decorators.idempotent_id('d926c683-1a32-edbc-07dc-95cd74eefecb')
+    @decorators.idempotent_id('d74e63ed-d2ce-48a9-909a-53d7027108ae')
     @utils.services('network')
     def test_ip_access_to_server(self):
         self.boot_and_verify_node()
@@ -352,7 +352,7 @@ class BaremetalRedfishDirectWholediskHttpLink(
     image_checksum = CONF.baremetal.whole_disk_image_checksum
     wholedisk_image = True
 
-    @decorators.idempotent_id('113acd0a-9872-4631-b3ee-54da7e3bb262')
+    @decorators.idempotent_id('c4a2b4d1-2799-4dec-b3ea-f65ae74e52d3')
     @utils.services('network')
     def test_ip_access_to_server(self):
         self.boot_and_verify_node()
@@ -369,7 +369,7 @@ class BaremetalRedfishIPxeWholediskHttpLink(
     image_checksum = CONF.baremetal.whole_disk_image_checksum
     wholedisk_image = True
 
-    @decorators.idempotent_id('113acd0a-9872-4631-b3ee-54da7e3bb262')
+    @decorators.idempotent_id('f08c6f6c-f006-4a0c-ba17-fb7f3a159f45')
     @utils.services('network')
     def test_ip_access_to_server(self):
         self.boot_and_verify_node()
@@ -393,8 +393,8 @@ class BaremetalRedfishDirectPxeWholedisk(
             skip_msg = ("Skipping the test case since ipxe is enabled")
             raise cls.skipException(skip_msg)
 
-    @utils.services('image', 'network')
     @decorators.idempotent_id('2bf34541-5514-4ea7-b073-7707d408ce99')
+    @utils.services('image', 'network')
     def test_deploy_node(self):
         self.boot_and_verify_node()
 
@@ -417,8 +417,8 @@ class BaremetalIdracDirectIPxeWholedisk(
             skip_msg = ("Skipping the test case since ipxe is disabled")
             raise cls.skipException(skip_msg)
 
-    @utils.services('image', 'network')
     @decorators.idempotent_id('b467889b-aba4-4696-9e6f-4ef60a3f78a4')
+    @utils.services('image', 'network')
     def test_deploy_node(self):
         self.boot_and_verify_node()
 
@@ -441,8 +441,8 @@ class BaremetalIdracDirectPxeWholedisk(
             skip_msg = ("Skipping the test case since ipxe is enabled")
             raise cls.skipException(skip_msg)
 
-    @utils.services('image', 'network')
     @decorators.idempotent_id('20c0f2f4-723b-4d1e-a4f2-bea11ffb1513')
+    @utils.services('image', 'network')
     def test_deploy_node(self):
         self.boot_and_verify_node()
 
@@ -479,8 +479,8 @@ class BaremetalIpmiDirectIPxeWholedisk(
             skip_msg = ("Skipping the test case since ipxe is disabled")
             raise cls.skipException(skip_msg)
 
-    @utils.services('image', 'network')
     @decorators.idempotent_id('9cd5a47b-ef96-4d64-9118-be467b24d1bf')
+    @utils.services('image', 'network')
     def test_deploy_node(self):
         self.boot_and_verify_node()
 
@@ -503,8 +503,8 @@ class BaremetalIpmiDirectPxeWholedisk(
             skip_msg = ("Skipping the test case since ipxe is enabled")
             raise cls.skipException(skip_msg)
 
-    @utils.services('image', 'network')
     @decorators.idempotent_id('d68a38aa-b731-403a-9d40-b3b49ea75e9b')
+    @utils.services('image', 'network')
     def test_deploy_node(self):
         self.boot_and_verify_node()
 
@@ -597,6 +597,7 @@ class BaremetalRedfishIPxeAnacondaNoGlance(
                         "enabled.")
             raise cls.skipException(skip_msg)
 
+    @decorators.idempotent_id('b94ca895-2afc-49ae-929d-acda168f4b38')
     def test_ip_access_to_server_without_stage2(self):
         # Tests deploy from a URL, or a pre-existing anaconda reference in
         # glance.
@@ -611,6 +612,7 @@ class BaremetalRedfishIPxeAnacondaNoGlance(
             kernel_ref=CONF.baremetal.anaconda_kernel_ref,
             ramdisk_ref=CONF.baremetal.anaconda_initial_ramdisk_ref)
 
+    @decorators.idempotent_id('87056125-da40-4cd3-952d-9883cd227405')
     def test_ip_access_to_server_using_stage2(self):
         # Tests anaconda with a second stage ramdisk
         if CONF.baremetal.anaconda_stage2_ramdisk_ref is None:
@@ -673,7 +675,7 @@ class BaremetalIPXEBootTestClass(BaremetalChangeBaseBootInterface):
 
     boot_interface = 'ipxe'
 
-    @decorators.idempotent_id('113acd0a-9872-4631-b3ee-54da7e3bb262')
+    @decorators.idempotent_id('cee44011-64bd-45b5-8234-80f7a963adec')
     @utils.services('network')
     def test_ip_access_to_server(self):
         self.boot_and_verify_node()
