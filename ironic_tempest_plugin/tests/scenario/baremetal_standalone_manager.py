@@ -938,19 +938,26 @@ class BaremetalStandaloneScenarioTest(BaremetalStandaloneManager):
     @classmethod
     def boot_node_anaconda(cls, image_ref, kernel_ref, ramdisk_ref,
                            stage2_ref=None):
-        """Boot ironic using a ramdisk node.
+        """Deploy a node using the anaconda deploy interface.
 
         The following actions are executed:
           * Create/Pick networks to boot node in.
           * Create Neutron port and attach it to node.
-          * Update node image_source.
+          * Update node instance_info with image_source, kernel, ramdisk
+            and, if supplied, stage2.
           * Deploy node.
-          * Wait until node is deployed.
+          * Wait until anaconda heartbeats or the node becomes active,
+            depending on [baremetal]/anaconda_exit_test_at.
 
-        :param ramdisk_ref: Reference to user image or ramdisk to boot
-                            the node with.
-        :param iso: Boolean, default False, to indicate if the image ref
-                    us actually an ISO image.
+        :param image_ref: Reference to the anaconda repository or image
+                          to set as instance_info/image_source.
+        :param kernel_ref: Reference to the anaconda kernel.
+        :param ramdisk_ref: Reference to the anaconda initial ramdisk.
+        :param stage2_ref: Optional reference to the anaconda stage2
+                           ramdisk. If not supplied, anaconda locates
+                           stage2 from the repository's .treeinfo.
+        :raises: skipException if image_ref, kernel_ref or ramdisk_ref
+                 is not supplied.
         """
         if image_ref is None or kernel_ref is None or ramdisk_ref is None:
             raise cls.skipException('Skipping anaconda tests as an image ref '
@@ -1007,6 +1014,7 @@ class BaremetalStandaloneScenarioTest(BaremetalStandaloneManager):
                                       ramdisk_ref=None,
                                       stage2_ref=None,
                                       should_succeed=True):
-        self.boot_node_anaconda(image_ref, kernel_ref, ramdisk_ref)
+        self.boot_node_anaconda(image_ref, kernel_ref, ramdisk_ref,
+                                stage2_ref=stage2_ref)
         self.assertTrue(self.ping_ip_address(self.node_ip,
                                              should_succeed=should_succeed))
