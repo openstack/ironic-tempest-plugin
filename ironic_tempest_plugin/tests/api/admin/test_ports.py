@@ -305,7 +305,7 @@ class TestPortsWithPhysicalNetwork(base.BaseBaremetalTest):
         self._assertExpected(port, body)
         self.assertEqual('physnet1', port['physical_network'])
 
-    @decorators.idempotent_id('9c26298b-1bcb-47b7-9b9e-8bdd6e3c4aba')
+    @decorators.idempotent_id('5dcfdfdd-0602-4a33-8b14-26cc454dc823')
     def test_update_port_replace_physical_network(self):
         node_id = self.node['uuid']
         address = data_utils.rand_mac_address()

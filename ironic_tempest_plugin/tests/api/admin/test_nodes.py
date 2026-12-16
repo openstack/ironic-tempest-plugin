@@ -69,7 +69,7 @@ class TestNodes(base.BaseBaremetalTest):
         _, loaded_node = self.client.show_node(self.node['uuid'])
         self._assertExpected(self.node, loaded_node)
 
-    @decorators.idempotent_id('4ca123c4-160d-4d8d-a3f7-15feda812263')
+    @decorators.idempotent_id('1ae929fe-248d-4bd2-9176-0ce98d4a6b46')
     def test_list_nodes(self):
         _, body = self.client.list_nodes()
         self.assertIn(self.node['uuid'],
@@ -1063,6 +1063,7 @@ class TestHardwareInterfaces(base.BaseBaremetalTest):
                                       'op': 'add',
                                       'value': 'no-%s' % iface}])
 
+    @decorators.idempotent_id('be4f7bcf-d9ce-48a4-b2ae-88202bdc730b')
     def test_set_interfaces(self):
         for iface in self.hardware_interfaces:
             field = '%s_interface' % iface
@@ -1073,6 +1074,7 @@ class TestHardwareInterfaces(base.BaseBaremetalTest):
             _, node = self.client.show_node(self.node['uuid'])
             self.assertEqual('fake', node[field])
 
+    @decorators.idempotent_id('8c01be8a-3608-43b9-b4c8-f27e7100e09a')
     def test_reset_interfaces(self):
         for iface in self.hardware_interfaces:
             field = '%s_interface' % iface
@@ -1104,6 +1106,7 @@ class TestResetInterfaces(TestHardwareInterfaces):
         if 'ipmi' not in CONF.baremetal.enabled_hardware_types:
             raise cls.skipException('These tests rely on ipmi enabled')
 
+    @decorators.idempotent_id('9cf13398-c689-429a-8f62-bd37a35b6721')
     def test_no_reset_by_default(self):
         self.assertRaises(
             lib_exc.BadRequest,
@@ -1113,6 +1116,7 @@ class TestResetInterfaces(TestHardwareInterfaces):
         _, node = self.client.show_node(self.node['uuid'])
         self.assertEqual('fake-hardware', node['driver'])
 
+    @decorators.idempotent_id('5f33163c-6fe8-42c3-abef-8bfdc766e2cb')
     def test_reset_all_interfaces(self):
         self.client.update_node(self.node['uuid'],
                                 [{'path': '/driver',
@@ -1667,7 +1671,7 @@ class TestNodeGraphicalConsole(base.BaseBaremetalTest,
         _, self.node = self.create_node(self.chassis['uuid'],
                                         console_interface="fake-graphical")
 
-    @decorators.idempotent_id('80504575-9b21-4670-92d1-143b948f9437')
+    @decorators.idempotent_id('73964fbf-5206-4bf3-96ba-aa8630506710')
     def test_graphical_console_connection(self):
         self.client.set_console_mode(self.node['uuid'], True)
         waiters.wait_for_bm_node_status(self.client, self.node['uuid'],

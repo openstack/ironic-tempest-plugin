@@ -63,7 +63,7 @@ class BaremetalRamdiskBootIsoRedfishVMedia(
             raise cls.skipException('Skipping ramdisk ISO booting as'
                                     'no ramdisk_iso_image_ref is defined.')
 
-    @decorators.idempotent_id('2859d115-9266-4461-9286-79b146e65dc9')
+    @decorators.idempotent_id('2028a8ce-caee-49c7-af59-fa64048fed8d')
     @utils.services('image', 'network')
     def test_ramdisk_boot(self):
         self.boot_and_verify_ramdisk_node(self.image_ref, iso=True)
@@ -86,7 +86,7 @@ class BaremetalRamdiskBootIsoSNMPIPXE(bsm.BaremetalStandaloneScenarioTest):
             raise cls.skipException('Skipping ramdisk ISO booting as'
                                     'no ramdisk_iso_image_ref is defined.')
 
-    @decorators.idempotent_id('2859d115-9266-4461-9286-79b146e65dc9')
+    @decorators.idempotent_id('cffda5ae-fa5d-4f63-b538-2a256b40a9c2')
     @utils.services('image', 'network')
     def test_ramdisk_boot(self):
         self.boot_and_verify_ramdisk_node(self.image_ref, iso=True)
